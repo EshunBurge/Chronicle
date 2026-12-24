@@ -1,0 +1,21 @@
+# Render Blueprint: the app on Render, the database wherever DATABASE_URL points (e.g. Neon).
+services:
+  - type: web
+    name: chronicle
+    runtime: docker
+    region: virginia
+    plan: free # sleeps after 15 idle minutes; change to "starter" to stay awake
+    healthCheckPath: /api/config # no database query, so an idle database can sleep
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: DATABASE_URL
+        sync: false
+      - key: SIGNUP_CODE
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
