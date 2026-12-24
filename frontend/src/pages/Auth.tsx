@@ -14,8 +14,7 @@ const COPY: Record<Mode, [string, string]> = {
 export default function Auth({ onSignedIn }: { onSignedIn(u: User): void }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const token = location.pathname === "/reset-password" ? location.hash.slice(1) : "";
-  const [mode, setMode] = useState<Mode>(token ? "reset" : "login");
+  const [mode, setMode] = useState<Mode>(location.pathname === "/reset-password" ? "reset" : "login");
   const [form, setForm] = useState({ email: "", password: "", display_name: "", signup_code: "" });
   const config = useQuery({ queryKey: ["config"], queryFn: () => api<{ email_enabled: boolean; signup_code_required: boolean }>("GET", "/config") }).data;
   const [note, setNote] = useState("");
@@ -29,11 +28,13 @@ export default function Auth({ onSignedIn }: { onSignedIn(u: User): void }) {
     try {
       if (mode === "forgot") setNote((await api("POST", "/auth/password-reset", { email: form.email })).message);
       else if (mode === "reset") {
-        await api("POST", "/auth/password-reset/confirm", { token, password: form.password });
+        await api("POST", "/auth/password-reset/confirm", { password: form.password });
         navigate("/", { replace: true }); setMode("login"); setNote("Password changed. Sign in with the new one.");
       } else {
         const body = mode === "login" ? { email: form.email, password: form.password } : form;
-        onSignedIn(await api<User>("POST", `/auth/${mode}`, body));
+        const result = await api<User & { confirm?: boolean; message?: string }>("POST", `/auth/${mode}`, body);
+        if (result.confirm) { setMode("login"); setNote(result.message!); }
+        else onSignedIn(result);
       }
     } catch (err) { setError((err as Error).message); }
     setBusy(false);

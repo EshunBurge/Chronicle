@@ -8,7 +8,7 @@ declare let self: ServiceWorkerGlobalScope;
 // IndexedDB, where it is cleared on sign-out.
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
-registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html"), { denylist: [/^\/api\//] }));
+registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html")));
 
 self.addEventListener("message", (event) => {
   if (event.data === "activate") void self.skipWaiting();
@@ -22,10 +22,10 @@ self.addEventListener("sync", (event) => {
 
 self.addEventListener("push", (event) => {
   const data = event.data?.json() ?? { title: "Chronicle", body: "" };
-  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: "/icons/icon-192.png" }));
+  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: "icons/icon-192.png" }));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow("/"));
+  event.waitUntil(self.clients.openWindow(self.registration.scope));
 });

@@ -2,6 +2,8 @@
 
 *A life, in everything you've experienced.*
 
+**GitHub Pages + Supabase setup: see [SUPABASE.md](SUPABASE.md).** The instructions below are for the server version on the earlier commit.
+
 A private media journal and installable PWA for books, films, television, albums, podcasts,
 games, documentaries and your own categories.
 

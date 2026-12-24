@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { handle } from "./backend";
 import { enqueue, flush, listOps, type Op } from "./offline";
 import { useUI } from "./store";
 
@@ -18,17 +19,7 @@ export const queryClient = new QueryClient({
 
 export const session = { userId: "" };
 
-async function send(method: string, path: string, body?: unknown) {
-  const isForm = body instanceof FormData;
-  const response = await fetch(`/api${path}`, {
-    method,
-    credentials: "same-origin",
-    headers: { "X-Chronicle": "1", ...(body && !isForm ? { "Content-Type": "application/json" } : {}) },
-    body: isForm ? body : body ? JSON.stringify(body) : undefined,
-  });
-  const data = response.status === 204 ? null : await response.json().catch(() => null);
-  return { status: response.status, data };
-}
+const send = (method: string, path: string, body?: unknown) => handle(method, path, body);
 
 function message(data: any, status: number): string {
   const detail = data?.detail;

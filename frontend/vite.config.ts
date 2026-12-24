@@ -3,7 +3,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+const base = process.env.BASE_PATH || "/Chronicle/";
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     tailwindcss(),
@@ -17,20 +20,20 @@ export default defineConfig({
         name: "Chronicle",
         short_name: "Chronicle",
         description: "A life, in everything you've experienced.",
-        id: "/",
-        start_url: "/",
+        id: base,
+        start_url: base,
+        scope: base,
         display: "standalone",
         background_color: "#f7f4ee",
         theme_color: "#2f4a3a",
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
-        shortcuts: [{ name: "Log something", url: "/?log=1" }],
+        shortcuts: [{ name: "Log something", url: `${base}?log=1` }],
       },
     }),
   ],
-  server: { proxy: { "/api": { target: "http://localhost:8000", changeOrigin: false } } },
   test: { environment: "jsdom", globals: false },
 } as never);

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Check, Field, Input, PageHeader, Query, Section, Select } from "../components/ui";
+import { Button, Field, Input, PageHeader, Query, Section, Select } from "../components/ui";
 import { api, refreshQueueState, session, syncNow, write } from "../lib/api";
 import { statusLabel } from "../lib/format";
 import { useProfile } from "../lib/hooks";
+import { exportFile } from "../lib/backend";
 import { dropOp, listOps, saveOp, type Op } from "../lib/offline";
 import { useUI, type Theme } from "../lib/store";
 import { STATUSES, type Profile } from "../lib/types";
@@ -13,21 +14,16 @@ export default function SettingsPage({ onSignedOut }: { onSignedOut(): void }) {
   return <Query query={useProfile()}>{(p) => <View profile={p} onSignedOut={onSignedOut} />}</Query>;
 }
 
-async function enablePush(publicKey: string) {
-  if ((await Notification.requestPermission()) !== "granted") throw new Error("Notifications are blocked in this browser.");
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration) throw new Error("Install or reload the app first (notifications need the production build).");
-  const raw = atob(publicKey.replace(/-/g, "+").replace(/_/g, "/"));
-  const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
-  const { endpoint, keys } = subscription.toJSON();
-  await api("POST", "/push/subscribe", { endpoint, keys });
-}
-
 function View({ profile, onSignedOut }: { profile: Profile; onSignedOut(): void }) {
   const { theme, setTheme, say, install, pending, problems } = useUI();
   const [labels, setLabels] = useState(profile.status_labels);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const download = (format: "json" | "csv") => exportFile(format).then(({ name, blob }) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }).catch((e) => say(e.message));
   const save = (patch: object) => saveProfile(patch).then(() => say("Saved")).catch((e) => say(e.message));
   const link = "inline-flex h-10 items-center rounded-md border border-rule bg-sheet px-4 text-sm font-medium";
 
@@ -46,25 +42,13 @@ function View({ profile, onSignedOut }: { profile: Profile; onSignedOut(): void 
           <Button type="submit" className="self-end">Save names</Button>
         </form>
       </Section>
-      <Section title="Notifications">
-        <p className="mb-3 text-sm text-muted">All off unless you turn them on. At most one a day or so.</p>
-        {!profile.push_public_key ? <p className="text-sm">This server has not set up push notifications yet. It needs VAPID keys (see the README).</p> :
-          <div className="grid gap-2">
-            {([["reading_reminder", "Reading reminders"], ["weekly_reflection", "Weekly reflection reminder"], ["monthly_recap", "Monthly recap"], ["want_list", "Reminders from my want list"]] as const).map(([key, label]) => (
-              <Check key={key} label={label} checked={profile.notifications[key]} onChange={async (e) => {
-                const on = e.target.checked;
-                try { if (on) await enablePush(profile.push_public_key); await save({ notifications: { [key]: on } }); } catch (err) { say((err as Error).message); }
-              }} />
-            ))}
-          </div>}
-      </Section>
       <Section title="Install">
         {install ? <Button variant="primary" onClick={install}>Install Chronicle</Button> :
           <p className="text-sm text-muted">Use your browser's “Install app” option. On iPhone or iPad, tap Share, then “Add to Home Screen”.</p>}
       </Section>
       <section id="sync" className="mb-12"><h2 className="mb-3">Sync</h2><SyncPanel key={`${pending}-${problems}`} /></section>
       <Section title="Your data">
-        <div className="flex flex-wrap gap-2"><a className={link} href="/api/export?format=json" download>Export JSON</a><a className={link} href="/api/export?format=csv" download>Export CSV</a></div>
+        <div className="flex flex-wrap gap-2"><button className={link} onClick={() => download("json")}>Export JSON</button><button className={link} onClick={() => download("csv")}>Export CSV</button></div>
         <p className="mt-2 text-sm text-muted">Exports include your writing. Uploaded images are not included.</p>
       </Section>
       <Section title="Account">
@@ -79,16 +63,16 @@ function View({ profile, onSignedOut }: { profile: Profile; onSignedOut(): void 
       </Section>
       <Section title="Change password"><ChangePassword /></Section>
       <p className="mb-12 text-sm"><Link to="/privacy" className="underline">Privacy</Link></p>
-      <Section title="Delete account">
-        <p className="mb-3 text-sm">This permanently removes your account, library, reflections, journal, collections and images. It cannot be undone. Export first if you want a copy.</p>
+      <Section title="Delete my data">
+        <p className="mb-3 text-sm">This permanently removes your Chronicle library, reflections, journal, collections and images. It cannot be undone. Export first if you want a copy.</p>
         <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => {
           e.preventDefault(); setError("");
-          if (!confirm("Permanently delete your account and everything in it?")) return;
+          if (!confirm("Permanently delete everything in your Chronicle?")) return;
           try { await api("POST", "/account/delete", { password }); await Promise.all((await listOps(session.userId)).map((o) => dropOp(o.qid))); onSignedOut(); }
           catch (err) { setError((err as Error).message); }
         }}>
           <Field label="Your password"><Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          <Button type="submit" variant="danger">Delete my account</Button>
+          <Button type="submit" variant="danger">Delete my data</Button>
         </form>
         {error && <p role="alert" className="mt-2 text-sm text-mark">{error}</p>}
       </Section>

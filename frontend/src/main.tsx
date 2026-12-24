@@ -21,7 +21,7 @@ window.addEventListener("beforeinstallprompt", (event) => {
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (e) => { if (e.data === "flush") void syncNow(); });
-  void navigator.serviceWorker.register("/sw.js").then((registration) => {
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then((registration) => {
     if (!registration) return;
     const offer = () => useUI.setState({ update: () => {
       navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
@@ -38,7 +38,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter><Boundary><App /></Boundary></BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}><Boundary><App /></Boundary></BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -72,7 +72,7 @@ export default function App() {
   if (location.pathname === "/privacy") return <Suspense fallback={<Loading />}><Privacy /></Suspense>;
   if (location.pathname.startsWith("/u/")) return <Suspense fallback={<Loading />}><Routes><Route path="/u/:username" element={<Public />} /></Routes></Suspense>;
   if (user === undefined) return <div className="p-8"><Loading /></div>;
-  if (user === null) return <Auth onSignedIn={signedIn} />;
+  if (user === null || location.pathname === "/reset-password") return <Auth onSignedIn={signedIn} />;
 
   return (
     <Routes>
@@ -91,7 +91,6 @@ export default function App() {
         <Route path="/search" element={<SearchPage />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Settings onSignedOut={signedOut} />} />
-        <Route path="/reset-password" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Empty title="There is no page here" />} />
       </Route>
     </Routes>
